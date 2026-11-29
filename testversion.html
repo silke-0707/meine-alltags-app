@@ -329,7 +329,7 @@ footer {
   <h1>Mein kleiner Alltagszauber</h1>
   <div class="subtitle">Mein Tag · Meine Gedanken · Mein Leben</div>
   <button id="azSignOut" type="button" onclick="azLogout()">Abmelden</button>
-  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 O <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
+  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 P <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
 </header>
 
 <main>
@@ -579,7 +579,7 @@ function alltagsBackupKeys(){return Object.keys(localStorage).filter(azIsDataKey
 const AZ_SYNC_EXTRAS=new Set(["az-test-events","az-test-todos","az-test-notes","az-notes-test-v1"]);
 function azIsDataKey(k){return k.startsWith("alltagszauber-v3-")||k.startsWith("az-finance-")||k.startsWith("az-savings-")||k.startsWith("az-weight-")||AZ_SYNC_EXTRAS.has(k)||k.startsWith("az-test-")}
 let azSyncBusy=false,azSyncReady=false,azSyncTimer=null,azSyncUser=null,azSyncOriginalSet=null,azSyncOriginalRemove=null,azSyncPending=new Set();
-function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 O ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
+function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 P ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
 
 function azSyncStop(){azSyncReady=false;azSyncUser=null;azSyncPending.clear();azSyncStatus("Nicht verbunden");if(azSyncTimer)clearTimeout(azSyncTimer);azSyncTimer=null}
 let azTokenRefreshPromise=null;
@@ -672,7 +672,7 @@ async function azSyncStart(){
   azSyncUser=identity.id;azSyncReady=true;azSyncStatus("Cloud verbunden – Einträge noch nicht geräteübergreifend bestätigt");
   for(const key of alltagsBackupKeys())if(!remote.has(key))azSyncPending.add(key);
   if(azSyncPending.size)azSyncTimer=setTimeout(azSyncFlush,200);
-  if(typeof loadDay==="function"){loadDay();if(typeof renderExtra==="function")renderExtra();if(typeof renderFinance==="function")renderFinance();if(typeof renderSavings==="function")renderSavings();if(typeof renderAnnualOverview==="function")renderAnnualOverview();if(typeof renderWeight==="function")renderWeight();if(typeof renderNotes==="function")renderNotes();}
+  if(typeof loadDay==="function"){loadDay();if(typeof renderExtra==="function")renderExtra();if(typeof renderFinance==="function")renderFinance();if(typeof renderSavings==="function")renderSavings();if(typeof renderAnnualOverview==="function")renderAnnualOverview();if(typeof renderWeight==="function")renderWeight();if(typeof renderNoteCards==="function")renderNoteCards();}
  }catch(e){console.warn("Cloud-Abgleich derzeit nicht verfügbar",e);azSyncStatus("Cloud nicht verbunden: "+e.message,true)}
  finally{azSyncBusy=false}
 }
@@ -722,12 +722,11 @@ Storage.prototype.setItem=function(k,v){azSyncOriginalSet.call(this,k,v);if(this
 Storage.prototype.removeItem=function(k){azSyncOriginalRemove.call(this,k);if(this===localStorage)azSyncSchedule(String(k))};
 async function azAutoPullTodos(){
  if(document.hidden||!azAuthSession?.access_token||!azSyncReady||azSyncBusy||azSyncPending.size)return;
- if(document.activeElement?.matches("input,textarea,select,[contenteditable=true]"))return;
  const before=new Map(alltagsBackupKeys().map(k=>[k,localStorage.getItem(k)])),user=azSyncUser;
  azSyncBusy=true;
  try{
   const rows=await azSyncFetch("?select=data_key,data_value&user_id=eq."+encodeURIComponent(user));
-  if(!Array.isArray(rows)||!azSyncReady||azSyncUser!==user||azSyncPending.size||document.activeElement?.matches("input,textarea,select,[contenteditable=true]"))return;
+  if(!Array.isArray(rows)||!azSyncReady||azSyncUser!==user||azSyncPending.size)return;
   let changed=false;
   for(const row of rows){
    const key=row.data_key;if(!azIsDataKey(key)||localStorage.getItem(key)!==(before.get(key)??null))continue;
@@ -736,7 +735,12 @@ async function azAutoPullTodos(){
    if(key==="az-test-todos"){const parsed=JSON.parse(value);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||!Object.values(parsed).every(Array.isArray))continue;}
    if(value!==localStorage.getItem(key)){azSyncOriginalSet.call(localStorage,key,value);changed=true;}
   }
-  if(changed){loadDay();renderExtra();renderFinance();renderSavings();renderAnnualOverview();renderWeight();renderNotes();}
+  if(changed){
+ const active=document.activeElement;
+ if(!active?.matches("input,textarea,select,[contenteditable=true]"))loadDay();
+ for(const render of [renderExtra,renderFinance,renderSavings,renderAnnualOverview,renderWeight,renderNoteCards]){try{render()}catch(e){console.warn("Ansicht aktualisieren",e)}}
+ if(document.getElementById("azMonthDetails")?.open)azRenderMonth();
+ }
  }catch(e){console.warn("Automatischer Cloud-Abgleich",e)}
  finally{azSyncBusy=false;if(azSyncReady&&azSyncPending.size)azSyncTimer=setTimeout(azSyncFlush,600)}
 }
