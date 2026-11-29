@@ -329,7 +329,7 @@ footer {
   <h1>Mein kleiner Alltagszauber</h1>
   <div class="subtitle">Mein Tag · Meine Gedanken · Mein Leben</div>
   <button id="azSignOut" type="button" onclick="azLogout()">Abmelden</button>
-  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 T <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
+  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 U <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
 </header>
 
 <main>
@@ -579,7 +579,7 @@ function alltagsBackupKeys(){return Object.keys(localStorage).filter(azIsDataKey
 const AZ_SYNC_EXTRAS=new Set(["az-test-events","az-test-todos","az-test-notes","az-notes-test-v1"]);
 function azIsDataKey(k){return k.startsWith("alltagszauber-v3-")||k.startsWith("az-finance-")||k.startsWith("az-savings-")||k.startsWith("az-weight-")||AZ_SYNC_EXTRAS.has(k)||k.startsWith("az-test-")}
 let azSyncBusy=false,azSyncReady=false,azSyncTimer=null,azSyncUser=null,azSyncOriginalSet=null,azSyncOriginalRemove=null,azSyncPending=new Set();
-function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 T ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
+function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 U ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
 
 function azSyncStop(){azSyncReady=false;azSyncUser=null;azSyncPending.clear();azSyncStatus("Nicht verbunden");if(azSyncTimer)clearTimeout(azSyncTimer);azSyncTimer=null}
 let azTokenRefreshPromise=null;
@@ -923,7 +923,7 @@ function renderDiaryPhoto(){
   const preview=document.getElementById("diaryPhotoPreview"),button=document.getElementById("diaryPhotoAdd");
   let data=null;try{data=localStorage.getItem(DIARY_PHOTO_PREFIX+dateKey())}catch(e){}
   preview.replaceChildren();
-  if(data){
+  if(data&&data.startsWith("data:image/")){
     const img=document.createElement("img");img.src=data;img.alt="Mein Tagebuchfoto";
     const remove=document.createElement("button");remove.className="subtle-add-button";remove.textContent="Foto entfernen";remove.onclick=removeDiaryPhoto;
     preview.append(img,remove);preview.classList.remove("hidden");button.textContent="Foto ändern";
@@ -931,7 +931,7 @@ function renderDiaryPhoto(){
 }
 function removeDiaryPhoto(){
   if(!confirm("Möchtest du das Foto aus diesem Tagebucheintrag entfernen?"))return;
-  try{localStorage.removeItem(DIARY_PHOTO_PREFIX+dateKey());renderDiaryPhoto()}catch(e){alert("Das Foto konnte nicht entfernt werden.")}
+  try{localStorage.setItem(DIARY_PHOTO_PREFIX+dateKey(),"");renderDiaryPhoto()}catch(e){alert("Das Foto konnte nicht entfernt werden.")}
 }
 function addDiaryPhoto(input){
   const file=input.files&&input.files[0],targetDay=dateKey();input.value="";
@@ -948,7 +948,8 @@ function addDiaryPhoto(input){
       const ctx=canvas.getContext("2d");if(!ctx){alert("Das Foto konnte nicht verarbeitet werden.");return}
       ctx.drawImage(img,0,0,canvas.width,canvas.height);
       try{
-        const photo=canvas.toDataURL("image/jpeg",0.72);
+        let photo=canvas.toDataURL("image/jpeg",0.72);
+        if(photo.length>350000){const factor=Math.sqrt(300000/photo.length);const small=document.createElement("canvas");small.width=Math.max(1,Math.floor(canvas.width*factor));small.height=Math.max(1,Math.floor(canvas.height*factor));small.getContext("2d").drawImage(canvas,0,0,small.width,small.height);photo=small.toDataURL("image/jpeg",0.65);}
         localStorage.setItem(DIARY_PHOTO_PREFIX+targetDay,photo);
         if(dateKey()===targetDay)renderDiaryPhoto();
       }catch(e){alert("Für dieses Foto reicht der verfügbare Speicher leider nicht aus. Dein Tagebucheintrag bleibt erhalten.")}
