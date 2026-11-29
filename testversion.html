@@ -329,7 +329,7 @@ footer {
   <h1>Mein kleiner Alltagszauber</h1>
   <div class="subtitle">Mein Tag · Meine Gedanken · Mein Leben</div>
   <button id="azSignOut" type="button" onclick="azLogout()">Abmelden</button>
-  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 Q <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
+  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 R <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
 </header>
 
 <main>
@@ -412,7 +412,7 @@ footer {
       <div class="diary-intro"><div id="diaryDate" class="diary-date"></div><p>Ein kleiner Moment nur für mich</p></div>
       <textarea id="diary" class="diary-writing"
         placeholder="Was hat meinen Tag besonders gemacht?\n\nWas möchte ich in Erinnerung behalten?"
-        oninput="saveDay()"></textarea>
+        oninput="saveDiaryText()"></textarea>
       <p class="diary-save-hint">Deine Gedanken werden automatisch gespeichert.</p>
       <div class="diary-photo-area">
         <input id="diaryPhotoInput" type="file" accept="image/*" class="hidden" onchange="addDiaryPhoto(this)">
@@ -579,7 +579,7 @@ function alltagsBackupKeys(){return Object.keys(localStorage).filter(azIsDataKey
 const AZ_SYNC_EXTRAS=new Set(["az-test-events","az-test-todos","az-test-notes","az-notes-test-v1"]);
 function azIsDataKey(k){return k.startsWith("alltagszauber-v3-")||k.startsWith("az-finance-")||k.startsWith("az-savings-")||k.startsWith("az-weight-")||AZ_SYNC_EXTRAS.has(k)||k.startsWith("az-test-")}
 let azSyncBusy=false,azSyncReady=false,azSyncTimer=null,azSyncUser=null,azSyncOriginalSet=null,azSyncOriginalRemove=null,azSyncPending=new Set();
-function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 Q ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
+function azSyncStatus(message,problem=false){let el=document.getElementById("azSyncStatus");if(!el){el=document.createElement("div");el.id="azSyncStatus";el.style.cssText="position:fixed;bottom:12px;right:12px;z-index:9999;padding:9px 13px;border-radius:14px;background:#f1eafa;color:#594875;box-shadow:0 2px 12px #0002;font:12px sans-serif;max-width:260px";document.body.appendChild(el)}el.textContent=(problem?"⚠️ ":"☁️ ")+message;const header=document.getElementById("azSyncHeader");if(header){header.firstChild.textContent=(problem?"⚠️ ":"☁️ ")+message+" · Version 29.11.26 R ";}el.style.background=problem?"#fff1eb":"#f1eafa"}
 
 function azSyncStop(){azSyncReady=false;azSyncUser=null;azSyncPending.clear();azSyncStatus("Nicht verbunden");if(azSyncTimer)clearTimeout(azSyncTimer);azSyncTimer=null}
 let azTokenRefreshPromise=null;
@@ -741,7 +741,7 @@ async function azAutoPullTodos(){
  else {
   let dayData={};try{dayData=JSON.parse(localStorage.getItem(storageKey())||"{}")||{}}catch(e){}
   const diary=document.getElementById("diary");
-  if(active!==diary&&diary)diary.value=dayData.diary||"";
+  if(diary)diary.value=dayData.diary||"";
  }
 
  for(const render of [renderExtra,renderFinance,renderSavings,renderAnnualOverview,renderWeight,renderNoteCards]){try{render()}catch(e){console.warn("Ansicht aktualisieren",e)}}
@@ -865,6 +865,11 @@ function renderEmojis(){
   createEmojiButtons("moodButtons",moods,"mood");
   createEmojiButtons("weatherButtons",weathers,"weather");
 }
+function saveDiaryText(){
+ const key=storageKey();let data={};try{data=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){}
+ data.diary=document.getElementById("diary").value;
+ localStorage.setItem(key,JSON.stringify(data));
+}
 function saveDay(){
   const data={
     mood:selectedMood,
@@ -874,7 +879,7 @@ function saveDay(){
     reminders:document.getElementById("reminders").value,
     tasks:document.getElementById("tasks").value,
     birthdays:document.getElementById("birthdays").value,
-    diary:document.getElementById("diary").value
+    diary:(()=>{try{return JSON.parse(localStorage.getItem(storageKey())||"{}")?.diary||""}catch(e){return ""}})()
   };
   try{
     localStorage.setItem(storageKey(),JSON.stringify(data));
