@@ -329,7 +329,7 @@ footer {
   <h1>Mein kleiner Alltagszauber</h1>
   <div class="subtitle">Mein Tag · Meine Gedanken · Mein Leben</div>
   <button id="azSignOut" type="button" onclick="azLogout()">Abmelden</button>
-  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 22.11.26 L <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
+  <div id="azSyncHeader" style="display:none;text-align:center;font-size:12px;color:#695a79;margin:9px auto 0;max-width:360px">☁️ Cloud: noch nicht geprüft · Version 29.11.26 M <button type="button" onclick="azSyncReady=false;azSyncStart()" style="border:0;border-radius:12px;padding:5px 9px;background:#eee4f4;color:#55466b">Prüfen</button></div>
 </header>
 
 <main>
@@ -720,7 +720,24 @@ async function azReconcileTodos(){
 azSyncOriginalSet=Storage.prototype.setItem;azSyncOriginalRemove=Storage.prototype.removeItem;
 Storage.prototype.setItem=function(k,v){azSyncOriginalSet.call(this,k,v);if(this===localStorage)azSyncSchedule(String(k))};
 Storage.prototype.removeItem=function(k){azSyncOriginalRemove.call(this,k);if(this===localStorage)azSyncSchedule(String(k))};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&azAuthSession?.access_token&&!azSyncBusy){azSyncReady=false;azSyncStart()}});
+async function azAutoPullTodos(){
+ if(document.hidden||!azAuthSession?.access_token||!azSyncReady||azSyncBusy||azSyncPending.size)return;
+ const key="az-test-todos", before=localStorage.getItem(key), user=azSyncUser;
+ azSyncBusy=true;
+ try{
+  const rows=await azSyncFetch("?select=data_key,data_value&user_id=eq."+encodeURIComponent(user)+"&data_key=eq."+key);
+  if(!azSyncReady||azSyncUser!==user||azSyncPending.has(key)||localStorage.getItem(key)!==before)return;
+  if(!rows?.length)return;
+  const value=azCloudValue(rows[0].data_value);
+  const parsed=JSON.parse(value);
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||!Object.values(parsed).every(Array.isArray))return;
+  if(value!==before){azSyncOriginalSet.call(localStorage,key,value);renderExtra();}
+ }catch(e){console.warn("Automatischer To-do-Abgleich",e)}
+ finally{azSyncBusy=false;if(azSyncReady&&azSyncPending.size)azSyncTimer=setTimeout(azSyncFlush,600)}
+}
+setInterval(azAutoPullTodos,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&azAuthSession?.access_token){if(azSyncReady)azAutoPullTodos();else azSyncStart()}});
+
 function exportAlltagsBackup(){
  try{
   const data={};for(const key of alltagsBackupKeys())data[key]=localStorage.getItem(key);
