@@ -265,7 +265,7 @@ footer {
 .az-month-weekday{text-align:center;font-size:12px;font-weight:bold;padding:6px 0;opacity:.7}
 .az-month-cell{border:1px solid #e9e1ee;border-radius:10px;background:#fff;min-height:52px;padding:6px 2px;color:#655778;cursor:pointer;font-size:13px}
 .az-month-cell{min-width:0;min-height:78px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left}.az-month-entry{font-size:10px;line-height:1.25;overflow-wrap:anywhere;white-space:normal;background:#eaf6f3;border-radius:3px;padding:2px;margin-top:3px;font-weight:normal}.az-month-entry.birthday{background:#eee4f6}.az-month-cell:disabled{visibility:hidden}.az-month-cell.is-selected{background:#e3d7f0;border-color:#ae91c5;font-weight:bold}.az-month-cell.is-today{outline:2px solid #83c9b7;outline-offset:-2px}
-.az-month-dots{display:flex;justify-content:center;gap:2px;margin-top:5px;font-size:10px;line-height:1}
+.az-month-cell{min-width:0;text-align:left;align-self:stretch;overflow-wrap:anywhere;vertical-align:top;min-height:76px}.az-month-entry{display:block;font-size:10px;line-height:1.25;margin-top:4px;padding:2px;border-radius:4px;background:#e8f4f0;font-weight:normal}.az-month-entry.birthday{background:#eee4f5}.az-month-dots{display:flex;justify-content:center;gap:2px;margin-top:5px;font-size:10px;line-height:1}
 .az-month-legend{text-align:center;font-size:11px;opacity:.8;margin:10px 0 0}
 </style>
 </head>
@@ -1075,7 +1075,7 @@ function deleteWeight(date){if(!confirm("Gewichtseintrag löschen?"))return;cons
 function renderWeight(){
  const d=weightData(),e=d.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
  const summary=document.getElementById("weightSummary"),chart=document.getElementById("weightChart"),list=document.getElementById("weightList");
- const goal=document.getElementById("weightGoal");if(document.activeElement!==goal)goal.value=d.goal;
+ const goal=document.getElementById("weightGoal");goal.value=d.goal;
  if(!e.length){summary.innerHTML='<p>Noch keine Einträge – dein Weg beginnt mit dem ersten Schritt. 💜</p>';chart.innerHTML="";list.innerHTML="";return}
  const first=e[0].value,last=e[e.length-1].value,diff=last-first;
  summary.innerHTML='<div style="font-size:28px;font-family:Georgia,serif">'+weightFormat(last)+'</div><div style="margin-top:6px">Veränderung seit dem ersten Eintrag: <strong>'+(diff>0?"+":"")+weightFormat(diff)+'</strong></div>'+(d.goal?'<div style="margin-top:5px">Mein Wunschgewicht: '+weightFormat(d.goal)+'</div>':"");
